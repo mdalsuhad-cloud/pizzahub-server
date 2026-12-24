@@ -9,17 +9,14 @@ let authInstance;
 function getTrustedOrigins() {
   const configuredOrigins = (process.env.CLIENT_URL || "")
     .split(",")
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/$/, ""))
     .filter(Boolean);
 
   return [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     ...configuredOrigins,
-  ].filter(
-    (origin, index, origins) =>
-      origins.indexOf(origin) === index
-  );
+  ].filter((origin, index, origins) => origins.indexOf(origin) === index);
 }
 
 export function getAuth() {
@@ -29,21 +26,18 @@ export function getAuth() {
   const secret = process.env.BETTER_AUTH_SECRET;
 
   if (!secret || secret.length < 32) {
-    throw new Error(
-      "BETTER_AUTH_SECRET must contain at least 32 characters."
-    );
+    throw new Error("BETTER_AUTH_SECRET must contain at least 32 characters.");
   }
 
   const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
-  const googleEnabled =
-    Boolean(googleClientId) && Boolean(googleClientSecret);
+  const googleEnabled = Boolean(googleClientId && googleClientSecret);
 
   console.log(
     googleEnabled
       ? "Google authentication enabled."
-      : "Google authentication is disabled."
+      : "Google authentication disabled."
   );
 
   authInstance = betterAuth({
@@ -56,17 +50,9 @@ export function getAuth() {
 
     trustedOrigins: getTrustedOrigins(),
 
-    session: {
-      cookieCache: {
-        enabled: false,
-      },
-    },
-
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 6,
-
-      // Sign Up-এর পর অটোমেটিক Login বন্ধ
       autoSignIn: false,
     },
 
@@ -93,22 +79,18 @@ export function getAuth() {
           throw new Error("Invalid account role.");
         }
 
-        // কেউ নিজে থেকে admin বা role পরিবর্তন করতে পারবে না।
         if (body.role && body.role !== "customer") {
           throw new Error("Invalid account role.");
         }
       }),
     },
 
-    // Registration-এর সময় requestedRole থেকে actual role নির্ধারণ
     databaseHooks: {
       user: {
         create: {
           before: async (user) => {
             const requestedRole =
-              user.requestedRole === "vendor"
-                ? "vendor"
-                : "customer";
+              user.requestedRole === "vendor" ? "vendor" : "customer";
 
             return {
               data: {

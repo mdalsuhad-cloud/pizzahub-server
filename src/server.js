@@ -17,7 +17,6 @@ import { stripeWebhook } from "./controllers/stripeController.js";
 
 const app = express();
 
-// Allowed frontend origins
 const allowedOrigins = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
@@ -25,15 +24,13 @@ const allowedOrigins = [
     .split(",")
     .map((origin) => origin.trim().replace(/\/$/, ""))
     .filter(Boolean),
-];
+].filter((origin, index, origins) => origins.indexOf(origin) === index);
 
-// CORS configuration
+// CORS
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) {
-        return callback(null, true);
-      }
+      if (!origin) return callback(null, true);
 
       const normalizedOrigin = origin.replace(/\/$/, "");
 
@@ -50,15 +47,15 @@ app.use(
   })
 );
 
-// Stripe Webhook - raw body required
+// Stripe Webhook
 app.post(
   "/api/stripe/webhook",
   express.raw({ type: "application/json" }),
   stripeWebhook
 );
 
-// Better Auth
-app.use("/api/auth", (req, res) => {
+// Better Auth - Express 5 named wildcard
+app.all("/api/auth/*splat", (req, res) => {
   return toNodeHandler(getAuth())(req, res);
 });
 
@@ -80,7 +77,7 @@ app.use("/api/stripe", stripeRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/upload", uploadRoutes);
 
-// 404 handler
+// 404
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -88,10 +85,23 @@ app.use((req, res) => {
   });
 });
 
-// Export Express app for Vercel
+// Error handler
+app.use((err, req, res, next) => {
+  console.error("Server error:", err);
+
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  res.status(500).json({
+    success: false,
+    message: "Internal server error",
+  });
+});
+
 export default app;
 
-// Start local server only outside Vercel
+// Local server
 if (process.env.VERCEL !== "1") {
   const port = process.env.PORT || 5000;
 
