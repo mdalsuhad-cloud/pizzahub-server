@@ -1,21 +1,32 @@
 
-  import { Router } from "express";
-  import {
-    createPremiumCheckout,
-  } from "../controllers/stripeController.js";
-  import {
-    verifyToken,
-    allowRoles,
-  } from "../middleware/auth.js";
+import { Router } from "express";
 
-  const router = Router();
+import {
+  createPremiumCheckout,
+  stripeWebhook,
+} from "../controllers/stripeController.js";
 
-  // Vendor Premium Subscription Checkout
-  router.post(
-    "/premium/checkout",
-    verifyToken,
-    allowRoles("vendor"),
-    createPremiumCheckout,
-  );
+import {
+  verifyToken,
+  allowRoles,
+} from "../middleware/auth.js";
 
-  export default router;
+const router = Router();
+
+// Stripe Webhook
+// Must receive raw request body.
+router.post(
+  "/webhook",
+  Router.raw({ type: "application/json" }),
+  stripeWebhook
+);
+
+// Vendor Premium Subscription Checkout
+router.post(
+  "/premium/checkout",
+  verifyToken,
+  allowRoles("vendor"),
+  createPremiumCheckout
+);
+
+export default router;
