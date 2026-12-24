@@ -42,23 +42,11 @@ app.use(
       }
 
       console.error("Blocked CORS origin:", origin);
-      console.error("Allowed origins:", allowedOrigins);
-
       return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
-    methods: [
-      "GET",
-      "POST",
-      "PUT",
-      "PATCH",
-      "DELETE",
-      "OPTIONS",
-    ],
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
@@ -100,17 +88,22 @@ app.use((req, res) => {
   });
 });
 
-// Start server
-const port = process.env.PORT || 5000;
+// Export Express app for Vercel
+export default app;
 
-connectDB()
-  .then(() => {
-    app.listen(port, () => {
-      console.log(`PizzaHub API running on ${port}`);
-      console.log("Allowed frontend origins:", allowedOrigins);
+// Start local server only outside Vercel
+if (process.env.VERCEL !== "1") {
+  const port = process.env.PORT || 5000;
+
+  connectDB()
+    .then(() => {
+      app.listen(port, () => {
+        console.log(`PizzaHub API running on ${port}`);
+        console.log("Allowed frontend origins:", allowedOrigins);
+      });
+    })
+    .catch((err) => {
+      console.error("Database connection failed:", err);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error("Database connection failed:", err);
-    process.exit(1);
-  });
+}
