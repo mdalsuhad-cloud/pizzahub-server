@@ -20,41 +20,56 @@ const app = express();
 const allowedOrigins = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
+
   ...(process.env.CLIENT_URL || "")
     .split(",")
     .map((origin) => origin.trim().replace(/\/$/, ""))
     .filter(Boolean),
-].filter((origin, index, origins) => origins.indexOf(origin) === index);
+];
+
+const uniqueOrigins = [...new Set(allowedOrigins)];
 
 // CORS
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
+      if (!origin) {
+        return callback(null, true);
+      }
 
       const normalizedOrigin = origin.replace(/\/$/, "");
 
-      if (allowedOrigins.includes(normalizedOrigin)) {
+      if (uniqueOrigins.includes(normalizedOrigin)) {
         return callback(null, true);
       }
 
       console.error("Blocked CORS origin:", origin);
+
       return callback(new Error("Not allowed by CORS"));
     },
+
     credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
   })
 );
 
-// Stripe Webhook
+// Stripe Webhook - before JSON middleware
 app.post(
   "/api/stripe/webhook",
   express.raw({ type: "application/json" }),
   stripeWebhook
 );
 
-// Better Auth - Express 5 named wildcard
+// Better Auth - Express 5
+// Must be before express.json()
 app.all("/api/auth/*splat", (req, res) => {
   return toNodeHandler(getAuth())(req, res);
 });
@@ -108,8 +123,8 @@ if (process.env.VERCEL !== "1") {
   connectDB()
     .then(() => {
       app.listen(port, () => {
-        console.log(`PizzaHub API running on ${port}`);
-        console.log("Allowed frontend origins:", allowedOrigins);
+        console.log(`PizzaHub API running on port ${port}`);
+        console.log("Allowed frontend origins:", uniqueOrigins);
       });
     })
     .catch((err) => {

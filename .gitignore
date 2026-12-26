@@ -1,6 +1,21 @@
-node_modules
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment variables
 .env
 .env.*
+!.env.example
+
+# Local environment files
+.env.local
+.env.*.local
+
+# Deployment
+.vercel/
+
+# System files
 .DS_Store
-.vercel
-.env*

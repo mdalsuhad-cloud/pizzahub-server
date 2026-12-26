@@ -1,3 +1,4 @@
+
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { createAuthMiddleware } from "better-auth/api";
@@ -6,16 +7,16 @@ import { getDB } from "./config/db.js";
 let authInstance;
 
 function getTrustedOrigins() {
-  const configuredOrigins = (process.env.CLIENT_URL || "")
-    .split(",")
-    .map((origin) => origin.trim().replace(/\/$/, ""))
-    .filter(Boolean);
-
-  return [
+  const origins = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    ...configuredOrigins,
-  ].filter((origin, index, origins) => origins.indexOf(origin) === index);
+    ...(process.env.CLIENT_URL || "")
+      .split(",")
+      .map((origin) => origin.trim().replace(/\/$/, ""))
+      .filter(Boolean),
+  ];
+
+  return [...new Set(origins)];
 }
 
 export function getAuth() {
@@ -25,20 +26,30 @@ export function getAuth() {
   const secret = process.env.BETTER_AUTH_SECRET;
 
   if (!secret || secret.length < 32) {
-    throw new Error("BETTER_AUTH_SECRET must contain at least 32 characters.");
+    throw new Error(
+      "BETTER_AUTH_SECRET must contain at least 32 characters."
+    );
   }
 
   const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
-  const googleEnabled = Boolean(googleClientId && googleClientSecret);
+  const googleEnabled = Boolean(
+    googleClientId && googleClientSecret
+  );
 
   authInstance = betterAuth({
+    appName: "PizzaHub",
+
     database: mongodbAdapter(db),
 
     secret,
 
-    baseURL: process.env.BETTER_AUTH_URL,
+    baseURL:
+      process.env.BETTER_AUTH_URL ||
+      "http://localhost:5000",
+
+    basePath: "/api/auth",
 
     trustedOrigins: getTrustedOrigins(),
 
@@ -86,7 +97,9 @@ export function getAuth() {
         create: {
           before: async (user) => {
             const requestedRole =
-              user.requestedRole === "vendor" ? "vendor" : "customer";
+              user.requestedRole === "vendor"
+                ? "vendor"
+                : "customer";
 
             return {
               data: {
