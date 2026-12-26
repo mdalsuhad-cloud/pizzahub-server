@@ -1,4 +1,3 @@
-
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { createAuthMiddleware } from "better-auth/api";
@@ -34,21 +33,18 @@ export function getAuth() {
 
   const googleEnabled = Boolean(googleClientId && googleClientSecret);
 
-  console.log(
-    googleEnabled
-      ? "Google authentication enabled."
-      : "Google authentication disabled."
-  );
-
   authInstance = betterAuth({
     database: mongodbAdapter(db),
 
     secret,
 
-    baseURL:
-      process.env.BETTER_AUTH_URL || "http://localhost:5000",
+    baseURL: process.env.BETTER_AUTH_URL,
 
     trustedOrigins: getTrustedOrigins(),
+
+    advanced: {
+      useSecureCookies: process.env.NODE_ENV === "production",
+    },
 
     emailAndPassword: {
       enabled: true,
