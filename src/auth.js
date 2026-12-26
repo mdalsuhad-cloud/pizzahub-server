@@ -54,9 +54,16 @@ export function getAuth() {
     trustedOrigins: getTrustedOrigins(),
 
     advanced: {
-      useSecureCookies: process.env.NODE_ENV === "production",
-    },
+  useSecureCookies: process.env.NODE_ENV === "production",
 
+  defaultCookieAttributes: {
+    sameSite:
+      process.env.NODE_ENV === "production" ? "none" : "lax",
+
+    secure: process.env.NODE_ENV === "production",
+    httpOnly: true,
+  },
+},
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 6,

@@ -19,3 +19,5 @@ out/
 
 # System files
 .DS_Store
+.vercel
+.env*
